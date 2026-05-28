@@ -41,6 +41,22 @@ func main() {
 	adminH := handler.NewAdminHandler(db, carRepo)
 
 	r := gin.Default()
+	// Allow web/admin apps (different origin) to call the API in dev.
+	r.Use(func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Vary", "Origin")
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
+		}
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+		c.Next()
+	})
 	router.Setup(r, jwtMgr, authH, carH, inspectionH, adminH, cfg.UploadDir)
 
 	addr := ":" + cfg.Port
